@@ -67,7 +67,7 @@ class ViteLoader(object):
         )
         return urljoin(
             base_path,
-            urljoin(settings.static_url, path if path is not None else ''),
+            urljoin(settings.static_url, '' if path is None else path),
         )
 
     def generate_script_tag(
