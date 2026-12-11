@@ -106,10 +106,11 @@ install:
 
 
 check:
-	poetry run black --check fastapi_vite_dara
-	poetry run isort --check fastapi_vite_dara --skip .venv
-	poetry run flake8 fastapi_vite_dara --exclude=node_modules,migrations
-	poetry run pre-commit run
+	set -e
+	poetry run black --check --exclude='/(\.direnv|\.eggs|\.git|\.hg|\.ipynb_checkpoints|\.mypy_cache|\.nox|\.pytest_cache|\.ruff_cache|\.tox|\.svn|\.venv|\.vscode|__pypackages__|_build|buck-out|build|dist|venv)/' src/fastapi_vite_dara
+	poetry run isort --check src/fastapi_vite_dara --skip .venv
+	poetry run flake8 src/fastapi_vite_dara --exclude=node_modules,migrations
+	poetry run pre-commit run --config .pre-commit-config.yml
 
 fix:
 	poetry run pycln fastapi_vite_dara --all --exclude '/(\.direnv|\.eggs|\.git|\.hg|\.mypy_cache|\.nox|\.tox|\.venv|\.svn|_build|buck-out|build|dist|\.venv|node_modules)/'
