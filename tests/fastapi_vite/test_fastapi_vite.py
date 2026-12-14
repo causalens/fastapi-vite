@@ -52,13 +52,15 @@ def test_same_origin_template(monkeypatch, static_url, origin):
     html = template.render(vite_hmr_client=vite_hmr_client, vite_asset=vite_asset)
     assert "from '/app/static/@react-refresh'" in html
     assert '<script type="module" src="/app/static/@vite/client">' in html
-    assert 'src="/app/static/entry.tsx?v=1"' in html
+    assert '<script type="module" src="/app/static/entry.tsx?v=1">' in html
     assert '://' not in html
 
     # Rendering another page with the same loader still uses the configured server.
     assert f'{origin}/app/static/@react-refresh' in vite_hmr_client()
     assert f'{origin}/app/static/@vite/client' in vite_hmr_client()
-    assert f'{origin}/app/static/entry.tsx' in vite_asset('entry.tsx')
+    assert f'async="" defer="" src="{origin}/app/static/entry.tsx"' in vite_asset(
+        'entry.tsx'
+    )
 
 
 def test_same_origin_without_react(monkeypatch):

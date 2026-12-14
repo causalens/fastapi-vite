@@ -89,6 +89,7 @@ If a reverse proxy serves the page and Vite on the same origin, pass
 For example, a static URL of `https://vite.example.test/static/` then produces
 `/static/@vite/client`, `/static/@react-refresh` (when React is enabled), and
 `/static/assets/javascript/main.tsx`. Set Vite's `base` to the same path
-(`/static/` here). The option applies only to that render. In production,
+(`/static/` here). Same-origin entry modules run in document order so React
+Refresh initializes first. The option applies only to that render. In production,
 `vite_hmr_client()` emits no scripts and `vite_asset()` uses the manifest
 and configured static URL as usual.

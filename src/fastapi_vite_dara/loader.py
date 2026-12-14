@@ -117,12 +117,10 @@ class ViteLoader(object):
     def generate_vite_react_hmr(self, *, same_origin: bool = False) -> str:
         """Initialize React Refresh before loading development modules."""
         if settings.is_react and settings.hot_reload:
-            refresh_url = self.generate_vite_server_url(
-                '@react-refresh', same_origin=same_origin
-            )
+            base_url = self.generate_vite_server_url(same_origin=same_origin)
             preamble = f"""
                 <script type="module">
-                import RefreshRuntime from '{refresh_url}'
+                import RefreshRuntime from '{base_url}@react-refresh'
                 RefreshRuntime.injectIntoGlobalHook(window)
                 window.$RefreshReg$ = () => {{}}
                 window.$RefreshSig$ = () => (type) => type
@@ -146,9 +144,12 @@ class ViteLoader(object):
             str -- All tags to import this asset in yout HTML page.
         """
         if settings.hot_reload:
+            # Keep same-origin modules in document order so React Refresh runs first.
+            attrs = {'type': 'module'}
+            if not same_origin:
+                attrs.update({'async': '', 'defer': ''})
             return self.generate_script_tag(
-                self.generate_vite_server_url(path, same_origin=same_origin),
-                {'type': 'module', 'async': '', 'defer': ''},
+                self.generate_vite_server_url(path, same_origin=same_origin), attrs
             )
 
         if path not in self.manifest:
