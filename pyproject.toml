@@ -1,6 +1,6 @@
 [tool.poetry]
 name = "fastapi_vite_dara"
-version = "0.4.0"
+version = "0.4.1"
 description = "Fork of fastapi-vite to support wider range of jinja2 version."
 classifiers = [
     "License :: OSI Approved :: MIT License",
@@ -21,26 +21,30 @@ packages = [
 ]
 
 [tool.poetry.dependencies]
-python = ">=3.10,<4"
+python = ">=3.8,<4"
 fastapi = ">=0.100.0"
 Jinja2 = "*"
 pydantic = ">=1.10.17, <3.0.0"
 
 [tool.poetry.group.dev.dependencies]
-python-dotenv = "^0.21.0"
-pytest = ">=6.2.4"
-pytest-cov = ">=3.0.0"
-pytest-asyncio = ">=0.16.0"
-pre-commit = ">=2.17.0"
-bump2version = ">=1.0.1"
-isort = ">=5.10.1"
-flake8 = ">=4.0.1"
-pylint = ">=2.12.2"
-black = ">=21.12b0"
-autoflake = ">=1.4"
-pip-licenses = ">=3.5.3"
-wemake-python-styleguide = ">=0.16.0"
-uvicorn = "*"
+# Keep the development toolchain on Python 3.10+ while preserving the published runtime range.
+fastapi = {version = ">=0.136.3", python = ">=3.10"}
+pydantic = {version = ">=2.13.4", python = ">=3.10"}
+markupsafe = {version = ">=3.0.3", python = ">=3.10"}
+python-dotenv = {version = "^0.21.0", python = ">=3.10"}
+pytest = {version = ">=6.2.4", python = ">=3.10"}
+pytest-cov = {version = ">=3.0.0", python = ">=3.10"}
+pytest-asyncio = {version = ">=0.16.0", python = ">=3.10"}
+pre-commit = {version = ">=2.17.0", python = ">=3.10"}
+bump2version = {version = ">=1.0.1", python = ">=3.10"}
+isort = {version = ">=5.10.1", python = ">=3.10"}
+flake8 = {version = ">=4.0.1", python = ">=3.10"}
+pylint = {version = ">=2.12.2", python = ">=3.10"}
+black = {version = ">=21.12b0", python = ">=3.10"}
+autoflake = {version = ">=1.4", python = ">=3.10"}
+pip-licenses = {version = ">=3.5.3", python = ">=3.10"}
+wemake-python-styleguide = {version = ">=0.16.0", python = ">=3.10"}
+uvicorn = {version = "*", python = ">=3.10"}
 
 [build-system]
 requires = ["poetry-core>=1.0.0"]
