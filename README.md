@@ -15,7 +15,7 @@ Inspired by `django-vite` @ [https://github.com/MrBin99/django-vite]
 Install using pip
 
 ```shell
-pip install fastapi-vite
+pip install fastapi-vite-dara
 ```
 
 ## Usage
@@ -68,18 +68,27 @@ export default defineConfig({
 
 ```
 
-### Configure Static Assets
-
 ### Configure Templates
 
-\*render_vite_hmr no-op when in production.
+Use both helpers in the page head. During development, they load modules from
+the configured Vite server.
 
 ```html
-{{ render_vite_hmr_client() }}
-
-<script
-  type="text/javascript"
-  defer
-  src="{{ asset_url('javascript/main.tsx') }}"
-></script>
+{{ vite_hmr_client() }}
+{{ vite_asset('assets/javascript/main.tsx') }}
 ```
+
+If a reverse proxy serves the page and Vite on the same origin, pass
+`same_origin=True` to both helpers.
+
+```html
+{{ vite_hmr_client(same_origin=True) }}
+{{ vite_asset('assets/javascript/main.tsx', same_origin=True) }}
+```
+
+For example, a static URL of `https://vite.example.test/static/` then produces
+`/static/@vite/client`, `/static/@react-refresh` (when React is enabled), and
+`/static/assets/javascript/main.tsx`. Set Vite's `base` to the same path
+(`/static/` here). The option applies only to that render. In production,
+`vite_hmr_client()` emits no scripts and `vite_asset()` uses the manifest
+and configured static URL as usual.

@@ -1,7 +1,7 @@
 # Standard Library
 import json
 from typing import ClassVar, Dict, Optional
-from urllib.parse import urljoin
+from urllib.parse import urljoin, urlsplit, urlunsplit
 
 # Fastapi Vite
 from fastapi_vite_dara.config import settings
@@ -50,25 +50,24 @@ class ViteLoader(object):
                     )
                 )
 
-    def generate_vite_server_url(self, path: Optional[str] = None) -> str:
-        """
-        Generates an URL to and asset served by the Vite development server.
+    def generate_vite_server_url(
+        self, path: Optional[str] = None, *, same_origin: bool = False
+    ) -> str:
+        """Resolve a development asset against the Vite server or the page origin."""
+        asset_url = urljoin(settings.static_url, path or '')
+        if same_origin:
+            # An absolute static URL may already include the public Vite origin.
+            # Keep the mount path and avoid a network-path reference starting with //.
+            parts = urlsplit(asset_url)
+            root_path = f"/{parts.path.lstrip('/')}"
+            return urlunsplit(('', '', root_path, parts.query, parts.fragment))
 
-        Keyword Arguments:
-            path {Optional[str]} -- Path to the asset. (default: {None})
-
-        Returns:
-            str -- Full URL to the asset.
-        """
         base_path = '{protocol}://{host}:{port}'.format(
             protocol=settings.server_protocol,
             host=settings.server_host,
             port=settings.server_port,
         )
-        return urljoin(
-            base_path,
-            urljoin(settings.static_url, path if path is not None else ''),
-        )
+        return urljoin(base_path, asset_url)
 
     def generate_script_tag(
         self, src: str, attrs: Optional[Dict[str, str]] = None
@@ -97,7 +96,7 @@ class ViteLoader(object):
         """
         return '<link rel="stylesheet" href="{href}" />'.format(href=href)
 
-    def generate_vite_ws_client(self) -> str:
+    def generate_vite_ws_client(self, *, same_origin: bool = False) -> str:
         """
         Generates the script tag for the Vite WS client for HMR.
 
@@ -111,34 +110,34 @@ class ViteLoader(object):
             return ''
 
         return self.generate_script_tag(
-            self.generate_vite_server_url('@vite/client'),
+            self.generate_vite_server_url('@vite/client', same_origin=same_origin),
             {'type': 'module'},
         )
 
-    def generate_vite_react_hmr(self) -> str:
-        """
-        Generates the script tag for the Vite WS client for HMR.
-
-        Only used in development, in production this method returns
-        an empty string.
-
-        Returns:
-            str -- The script tag or an empty string.
-        """
+    def generate_vite_react_hmr(self, *, same_origin: bool = False) -> str:
+        """Initialize React Refresh before loading development modules."""
         if settings.is_react and settings.hot_reload:
-            return f"""
+            refresh_url = self.generate_vite_server_url(
+                '@react-refresh', same_origin=same_origin
+            )
+            preamble = f"""
                 <script type="module">
-                import RefreshRuntime from '{self.generate_vite_server_url()}@react-refresh'
+                import RefreshRuntime from '{refresh_url}'
                 RefreshRuntime.injectIntoGlobalHook(window)
                 window.$RefreshReg$ = () => {{}}
                 window.$RefreshSig$ = () => (type) => type
                 window.__vite_plugin_react_preamble_installed__=true
                 </script>
                 """
+            return preamble
         return ''
 
     def generate_vite_asset(
-        self, path: str, scripts_attrs: Optional[Dict[str, str]] = None
+        self,
+        path: str,
+        scripts_attrs: Optional[Dict[str, str]] = None,
+        *,
+        same_origin: bool = False,
     ) -> str:
         """
         Generates all assets include tags for the file in argument.
@@ -148,7 +147,7 @@ class ViteLoader(object):
         """
         if settings.hot_reload:
             return self.generate_script_tag(
-                self.generate_vite_server_url(path),
+                self.generate_vite_server_url(path, same_origin=same_origin),
                 {'type': 'module', 'async': '', 'defer': ''},
             )
 
@@ -166,18 +165,14 @@ class ViteLoader(object):
         if 'css' in manifest_entry:
             for css_path in manifest_entry.get('css'):
                 tags.append(
-                    self.generate_stylesheet_tag(
-                        urljoin(settings.static_url, css_path)
-                    )
+                    self.generate_stylesheet_tag(urljoin(settings.static_url, css_path))
                 )
 
         # Add dependent "vendor"
         if 'imports' in manifest_entry:
             for vendor_path in manifest_entry.get('imports'):
                 tags.append(
-                    self.generate_vite_asset(
-                        vendor_path, scripts_attrs=scripts_attrs
-                    )
+                    self.generate_vite_asset(vendor_path, scripts_attrs=scripts_attrs)
                 )
 
         # Add the script by itself
@@ -191,24 +186,26 @@ class ViteLoader(object):
         return '\n'.join(tags)
 
 
-def vite_hmr_client() -> Markup:
+def vite_hmr_client(*, same_origin: bool = False) -> Markup:
     """
-    Generates the script tag for the Vite WS client for HMR.
-    Only used in development, in production this method returns
-    an empty string.
+    Render the Vite client and optional React Refresh preamble during development.
 
-    If react is enabled,
-    Returns:
-        str -- The script tag or an empty string.
+    Set same_origin=True for root-relative URLs when Vite and the page share
+    an origin. This option applies only to the current call.
     """
-    tags: list = []
-    tags.append(ViteLoader().generate_vite_react_hmr())
-    tags.append(ViteLoader().generate_vite_ws_client())
+    loader = ViteLoader()
+    tags = [
+        loader.generate_vite_react_hmr(same_origin=same_origin),
+        loader.generate_vite_ws_client(same_origin=same_origin),
+    ]
     return Markup('\n'.join(tags))
 
 
 def vite_asset(
-    path: str, scripts_attrs: Optional[Dict[str, str]] = None
+    path: str,
+    scripts_attrs: Optional[Dict[str, str]] = None,
+    *,
+    same_origin: bool = False,
 ) -> Markup:
     """
     Generates all assets include tags for the file in argument.
@@ -223,13 +220,15 @@ def vite_asset(
 
     Keyword Arguments:
         scripts_attrs {Optional[Dict[str, str]]} -- Override attributes added to scripts tags. (default: {None})
-        with_imports {bool} -- If generate assets for dependant assets of this one. (default: {True})
+        same_origin {bool} -- Use root-relative URLs in development only. (default: {False})
 
     Returns:
         str -- All tags to import this asset in yout HTML page.
     """
     return Markup(
-        ViteLoader().generate_vite_asset(path, scripts_attrs=scripts_attrs)
+        ViteLoader().generate_vite_asset(
+            path, scripts_attrs=scripts_attrs, same_origin=same_origin
+        )
     )
 
 
